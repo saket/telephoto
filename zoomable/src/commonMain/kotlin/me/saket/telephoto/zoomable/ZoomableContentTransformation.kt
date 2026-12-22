@@ -35,7 +35,11 @@ interface ZoomableContentTransformation {
    * does not account for the zoom and pan transformations. Useful for synchronizing
    * other elements with the zoomable content.
    */
-  @Deprecated("Use zoomableState.coordinateSystem.unscaledContentBounds instead")
+  @Deprecated(
+    "Use zoomableState.coordinateSystem.contentBounds(clipToViewport = false)" +
+      ".sizeIn(CoordinateSpace.ZoomableContent) for the full content size. " +
+      "Use unscaledContentBounds for fixed viewport decorations.",
+  )
   val contentSize: Size
 
   /**

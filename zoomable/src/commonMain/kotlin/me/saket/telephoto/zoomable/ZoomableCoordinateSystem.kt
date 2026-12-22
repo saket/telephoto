@@ -36,9 +36,10 @@ interface ZoomableCoordinateSystem : CoordinateSystem {
     get() = contentBounds(clipToViewport = true)
 
   /**
-   * Like [contentBounds], but _without_ any user transformations. This is the initial bounds of the
-   * content, where the content is displayed prior to any zoom or pan gestures. This property is
-   * intended for drawing decorations around the content that remain unaffected by zoom and pan gestures.
+   * Like [contentBounds], but _without_ any user transformations, this returns the initial on-screen
+   * bounds of the content. It is intended for drawing decorations that remain unaffected by zoom and pan.
+   * When converted to [CoordinateSpace.ZoomableContent] during zoom, it returns the source region under
+   * these initial bounds, not the full content size.
    */
   val unscaledContentBounds: SpatialRect
     get() = unscaledContentBounds(clipToViewport = true)
