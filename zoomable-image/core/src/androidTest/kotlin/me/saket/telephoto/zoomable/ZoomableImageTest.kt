@@ -60,6 +60,8 @@ import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assert
@@ -67,6 +69,7 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isNotFocusable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -77,6 +80,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMultiModalInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.pressKey
@@ -104,6 +108,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isGreaterThan
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.dropbox.dropshots.Dropshots
 import com.google.testing.junit.testparameterinjector.TestParameter
@@ -2377,6 +2382,52 @@ class ZoomableImageTest {
         BitmapPainter(BitmapFactory.decodeStream(stream).asImageBitmap())
       }
       loaded = true
+    }
+  }
+
+  @Test fun zoomable_click_labels_decorator_works_with_zoomable_image() {
+    var onClickCount = 0
+    var onLongClickCount = 0
+    var hasLongClickHandler by mutableStateOf(false)
+
+    rule.setContent {
+      ZoomableImage(
+        modifier = Modifier
+          .fillMaxSize()
+          .testTag("image")
+          .zoomableClickLabels(
+            onClick = "Open Photo",
+            onLongClick = "Photo Options",
+          ),
+        image = ZoomableImageSource.asset("fox_1500.jpg", subSample = false),
+        contentDescription = "Fox",
+        onClick = { onClickCount++ },
+        onLongClick = if (hasLongClickHandler) {
+          { onLongClickCount++ }
+        } else {
+          null
+        },
+      )
+    }
+
+    val initialSemantics = rule.onNodeWithTag("image")
+      .assert(hasClickAction())
+      .fetchSemanticsNode()
+    assertThat(initialSemantics.config.getOrNull(SemanticsActions.OnClick)?.label).isEqualTo("Open Photo")
+    assertThat(initialSemantics.config.getOrNull(SemanticsActions.OnLongClick)).isNull()
+
+    rule.onNodeWithTag("image").performSemanticsAction(SemanticsActions.OnClick)
+    rule.runOnIdle {
+      assertThat(onClickCount).isEqualTo(1)
+    }
+
+    hasLongClickHandler = true
+    val updatedSemantics = rule.onNodeWithTag("image").fetchSemanticsNode()
+    assertThat(updatedSemantics.config.getOrNull(SemanticsActions.OnLongClick)?.label).isEqualTo("Photo Options")
+
+    rule.onNodeWithTag("image").performSemanticsAction(SemanticsActions.OnLongClick)
+    rule.runOnIdle {
+      assertThat(onLongClickCount).isEqualTo(1)
     }
   }
 
